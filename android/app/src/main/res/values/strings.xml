@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Widut</string>
+    <string name="title_activity_main">Widut</string>
+    <string name="package_name">com.widut.app</string>
+    <string name="custom_url_scheme">com.widut.app</string>
+</resources>

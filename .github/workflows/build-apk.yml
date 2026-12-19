@@ -1,0 +1,77 @@
+name: Build Widut Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Android APK (Debug - Siap Install)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/Widut-Android.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Widut-Android-APK
+          path: release-apk/Widut-Android.apk
+          retention-days: 30
+
+      - name: Publish to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Widut Android APK (Latest)
+          body: |
+            💜 **Widut (Widiya Gendut) — Aplikasi Pendataan Barang**
+
+            Unduh file `Widut-Android.apk` di bawah ini untuk langsung menginstal di HP Android.
+            - Tema pastel ungu-pink estetik
+            - Penyimpanan lokal aman di perangkat (offline-first, IndexedDB + Anti-Hapus)
+            - Input cepat dari pesan WhatsApp & kirim laporan langsung ke WhatsApp
+            - Dokumentasi foto opsional + Jejak Audit lengkap
+          files: release-apk/Widut-Android.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
