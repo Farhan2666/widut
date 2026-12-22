@@ -8,31 +8,46 @@ import {
   Trash2,
   Save,
   Package,
+  Bot,
+  Check,
+  Plus,
+  ListChecks,
+  Loader2,
 } from 'lucide-react';
 import {
   BoxRecord,
   BoxStatus,
+  ByokConfig,
+  ChecklistItem,
+  ChecklistItemStatus,
   PhotoItem,
   PhotoKind,
   REJECT_REASONS,
 } from '../types/widut';
 import {
   compressImageFile,
+  formatChecklistToDescription,
+  getChecklistStats,
+  parseChecklistFromText,
   parseWhatsAppText,
   todayIsoDate,
   uid,
 } from '../utils/helpers';
+import { isByokActive, parseWidutTextWithByokAi } from '../services/byokAi';
 
 interface BoxFormModalProps {
   initialBox?: BoxRecord | null;
   defaultStatus?: BoxStatus;
   suggestedCode: string;
   operatorName: string;
+  byok: ByokConfig;
+  onOpenSettings?: () => void;
   onSave: (data: {
     boxCode: string;
     senderName: string;
     senderPhone: string;
     itemsDescription: string;
+    items: ChecklistItem[];
     koliCount: number;
     weightKg: string;
     destinationFlight: string;
@@ -50,6 +65,8 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
   defaultStatus = 'masuk',
   suggestedCode,
   operatorName,
+  byok,
+  onOpenSettings,
   onSave,
   onClose,
 }) => {
@@ -59,6 +76,7 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
   const [itemsDescription, setItemsDescription] = useState(
     initialBox?.itemsDescription || ''
   );
+  const [items, setItems] = useState<ChecklistItem[]>(initialBox?.items || []);
   const [koliCount, setKoliCount] = useState<number>(initialBox?.koliCount || 1);
   const [weightKg, setWeightKg] = useState(initialBox?.weightKg || '');
   const [destinationFlight, setDestinationFlight] = useState(
@@ -79,23 +97,122 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
   const [photoKind, setPhotoKind] = useState<PhotoKind>('boks');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  const [showWaPaste, setShowWaPaste] = useState(false);
+  const [showWaPaste, setShowWaPaste] = useState(!initialBox);
   const [waRawText, setWaRawText] = useState('');
+  const [aiParsing, setAiParsing] = useState(false);
   const [parseFeedback, setParseFeedback] = useState('');
+  const [parseError, setParseError] = useState('');
   const [formError, setFormError] = useState('');
 
-  const handleParseWa = () => {
+  const byokReady = isByokActive(byok);
+
+  const handleParseWaOffline = () => {
     if (!waRawText.trim()) return;
+    setParseError('');
     const parsed = parseWhatsAppText(waRawText);
     if (parsed.senderName) setSenderName(parsed.senderName);
     if (parsed.senderPhone) setSenderPhone(parsed.senderPhone);
     if (parsed.itemsDescription) setItemsDescription(parsed.itemsDescription);
+    if (parsed.items && parsed.items.length > 0) setItems(parsed.items);
     if (parsed.koliCount) setKoliCount(parsed.koliCount);
     if (parsed.weightKg) setWeightKg(parsed.weightKg);
     if (parsed.destinationFlight) setDestinationFlight(parsed.destinationFlight);
     if (parsed.notes) setNotes(parsed.notes);
-    setParseFeedback('✨ Data dari WhatsApp berhasil diisikan otomatis! Cek kembali ya.');
-    setTimeout(() => setParseFeedback(''), 4000);
+    const countMsg =
+      parsed.items && parsed.items.length > 0
+        ? ` (${parsed.items.length} item masuk ke ceklis!)`
+        : '';
+    setParseFeedback(`✨ Data WA berhasil diisi otomatis (Offline)${countMsg}`);
+    setTimeout(() => setParseFeedback(''), 4500);
+  };
+
+  const handleParseWaAi = async (sourceText?: string) => {
+    const textToParse = (sourceText ?? waRawText).trim();
+    if (!textToParse) {
+      setParseError('Tempel teks WhatsApp atau rincian barang terlebih dahulu.');
+      return;
+    }
+    if (!byokReady) {
+      setParseError(
+        'AI BYOK belum aktif. Isi API Key (OpenRouter / DeepSeek / Gemini) di menu Pengaturan dulu ya.'
+      );
+      return;
+    }
+    setAiParsing(true);
+    setParseError('');
+    setParseFeedback('');
+    try {
+      const parsed = await parseWidutTextWithByokAi(textToParse, byok);
+      if (parsed.senderName) setSenderName(parsed.senderName);
+      if (parsed.senderPhone) setSenderPhone(parsed.senderPhone);
+      if (parsed.koliCount) setKoliCount(parsed.koliCount);
+      if (parsed.weightKg) setWeightKg(parsed.weightKg);
+      if (parsed.destinationFlight) setDestinationFlight(parsed.destinationFlight);
+      if (parsed.scheduledOutDate) setScheduledOutDate(parsed.scheduledOutDate);
+      if (parsed.notes) setNotes(parsed.notes);
+      if (parsed.items.length > 0) {
+        setItems(parsed.items);
+      }
+      if (parsed.itemsDescription) {
+        setItemsDescription(parsed.itemsDescription);
+      }
+      setParseFeedback(
+        `🤖 AI berhasil menyusun ${parsed.items.length} barang ke daftar ceklis! Cek kembali ya 💜`
+      );
+      setTimeout(() => setParseFeedback(''), 5000);
+    } catch (err) {
+      setParseError(
+        err instanceof Error ? err.message : 'Gagal menyusun data dengan AI.'
+      );
+    } finally {
+      setAiParsing(false);
+    }
+  };
+
+  const handleConvertDescToChecklist = () => {
+    const extracted = parseChecklistFromText(itemsDescription);
+    if (extracted.length === 0) {
+      setFormError('Tulis rincian barang dulu di atas untuk dijadikan ceklis.');
+      return;
+    }
+    setFormError('');
+    setItems(extracted);
+  };
+
+  const handleAddChecklistItem = () => {
+    setItems((prev) => [...prev, { id: uid('itm'), name: '', status: 'pending' }]);
+  };
+
+  const handleUpdateChecklistItem = (
+    itemId: string,
+    patch: Partial<ChecklistItem>
+  ) => {
+    setItems((prev) =>
+      prev.map((it) => (it.id === itemId ? { ...it, ...patch } : it))
+    );
+  };
+
+  const handleToggleChecklistStatus = (
+    itemId: string,
+    target: ChecklistItemStatus
+  ) => {
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const nextStatus: ChecklistItemStatus =
+          it.status === target ? 'pending' : target;
+        return {
+          ...it,
+          status: nextStatus,
+          unavailableReason:
+            nextStatus === 'unavailable' ? it.unavailableReason : undefined,
+        };
+      })
+    );
+  };
+
+  const handleRemoveChecklistItem = (itemId: string) => {
+    setItems((prev) => prev.filter((it) => it.id !== itemId));
   };
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,14 +248,32 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanedItems = items
+      .map((it) => ({
+        ...it,
+        name: it.name.trim(),
+        qty: it.qty?.trim() || undefined,
+        note: it.note?.trim() || undefined,
+        unavailableReason:
+          it.status === 'unavailable'
+            ? it.unavailableReason?.trim() || undefined
+            : undefined,
+      }))
+      .filter((it) => it.name.length > 0);
+
+    const finalDescription =
+      itemsDescription.trim() ||
+      (cleanedItems.length > 0 ? formatChecklistToDescription(cleanedItems) : '');
+
     if (!senderName.trim()) {
       setFormError('Nama pengirim wajib diisi ya 💜');
       return;
     }
-    if (!itemsDescription.trim()) {
-      setFormError('Rincian barang wajib diisi ya 💜');
+    if (!finalDescription) {
+      setFormError('Rincian barang atau daftar ceklis wajib diisi ya 💜');
       return;
     }
+
     const finalReject =
       status === 'tidak_bisa_dikirim'
         ? rejectReason === 'Lainnya'
@@ -150,7 +285,8 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
       boxCode: boxCode.trim() || suggestedCode,
       senderName: senderName.trim(),
       senderPhone: senderPhone.trim(),
-      itemsDescription: itemsDescription.trim(),
+      itemsDescription: finalDescription,
+      items: cleanedItems,
       koliCount: Math.max(1, Number(koliCount) || 1),
       weightKg: weightKg.trim(),
       destinationFlight: destinationFlight.trim(),
@@ -161,6 +297,8 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
       photos,
     });
   };
+
+  const checklistStats = getChecklistStats(items);
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
@@ -176,47 +314,87 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
         </div>
 
         <form className="modal-body" onSubmit={handleSubmit}>
-          {/* Quick Paste from WhatsApp */}
-          {!initialBox && (
-            <div className="wa-paste-card">
-              <button
-                type="button"
-                className="wa-paste-toggle"
-                onClick={() => setShowWaPaste((s) => !s)}
-              >
+          {/* Quick Paste from WhatsApp (AI + Offline) */}
+          <div className="wa-paste-card">
+            <button
+              type="button"
+              className="wa-paste-toggle"
+              onClick={() => setShowWaPaste((s) => !s)}
+            >
+              <span className="wa-paste-toggle-left">
                 <ClipboardPaste size={17} />
-                <span>Tempel Data dari Pesan WhatsApp (Input Cepat)</span>
-                <Sparkles size={15} />
-              </button>
-              {showWaPaste && (
-                <div className="wa-paste-body">
-                  <textarea
-                    rows={4}
-                    value={waRawText}
-                    onChange={(e) => setWaRawText(e.target.value)}
-                    placeholder={`Contoh:\nNama: Sinta Dewi\nHP: 081234567890\nBarang: Baju & oleh-oleh 2 dus\nKoli: 2\nTujuan: CGK - GA 123\nCatatan: Jangan dibanting`}
-                  />
-                  <div className="wa-paste-actions">
-                    <button
-                      type="button"
-                      className="btn-secondary-sm"
-                      onClick={() => setWaRawText('')}
-                    >
-                      Bersihkan
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary-sm"
-                      onClick={handleParseWa}
-                    >
-                      <Sparkles size={14} /> Isi Otomatis
-                    </button>
-                  </div>
-                  {parseFeedback && <p className="feedback-ok">{parseFeedback}</p>}
+                <span>Input Otomatis AI / Tempel Chat WA</span>
+              </span>
+              <span className={`byok-pill ${byokReady ? 'on' : 'off'}`}>
+                <Bot size={12} /> {byokReady ? 'AI Aktif' : 'AI Off'}
+              </span>
+            </button>
+            {showWaPaste && (
+              <div className="wa-paste-body">
+                <textarea
+                  rows={4}
+                  value={waRawText}
+                  onChange={(e) => setWaRawText(e.target.value)}
+                  placeholder={`Tempel chat WA / daftar jastip di sini...\nContoh:\n*JASTIP NAWANGSARI*\n1. Uniqlo 1 paket\n2. Makaroni Ngehe 2 pcs\n3. PETKIT (3 barang)`}
+                />
+                <div className="wa-paste-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary-sm"
+                    onClick={() => {
+                      setWaRawText('');
+                      setParseError('');
+                      setParseFeedback('');
+                    }}
+                  >
+                    Bersihkan
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary-sm"
+                    onClick={handleParseWaOffline}
+                    disabled={aiParsing || !waRawText.trim()}
+                  >
+                    Isi Offline
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ai-sm"
+                    onClick={() => handleParseWaAi()}
+                    disabled={aiParsing || !waRawText.trim()}
+                  >
+                    {aiParsing ? (
+                      <>
+                        <Loader2 size={14} className="spin" /> Menyusun AI...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} /> Susun Pakai AI
+                      </>
+                    )}
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+                {parseFeedback && <p className="feedback-ok">{parseFeedback}</p>}
+                {parseError && (
+                  <div className="parse-err-box">
+                    <span>{parseError}</span>
+                    {!byokReady && onOpenSettings && (
+                      <button
+                        type="button"
+                        className="link-btn-sm"
+                        onClick={() => {
+                          onClose();
+                          onOpenSettings();
+                        }}
+                      >
+                        Buka Pengaturan AI →
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {formError && <div className="form-error">{formError}</div>}
 
@@ -271,10 +449,115 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
               rows={3}
               value={itemsDescription}
               onChange={(e) => setItemsDescription(e.target.value)}
-              placeholder="Contoh: 1 koper pakaian, 1 boks makanan kering, kosmetik"
-              required
+              placeholder="Contoh: 1. Uniqlo 1 paket&#10;2. Makaroni Ngehe 2 pcs"
+              required={items.length === 0}
             />
           </label>
+
+          {/* Structured Checklist Builder */}
+          <div className="checklist-editor-card">
+            <div className="checklist-editor-head">
+              <div className="checklist-editor-title">
+                <ListChecks size={16} color="#7C3AED" />
+                <strong>Daftar Ceklis Barang ({items.length})</strong>
+              </div>
+              <div className="checklist-editor-tools">
+                {itemsDescription.trim() && (
+                  <button
+                    type="button"
+                    className="mini-chip-btn"
+                    onClick={handleConvertDescToChecklist}
+                    title="Pecah teks Rincian Barang menjadi baris ceklis"
+                  >
+                    Pecah Teks
+                  </button>
+                )}
+                {byokReady && itemsDescription.trim() && (
+                  <button
+                    type="button"
+                    className="mini-chip-btn ai"
+                    onClick={() => handleParseWaAi(itemsDescription)}
+                    disabled={aiParsing}
+                  >
+                    <Sparkles size={11} /> AI
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="mini-chip-btn primary"
+                  onClick={handleAddChecklistItem}
+                >
+                  <Plus size={12} /> Item
+                </button>
+              </div>
+            </div>
+
+            {items.length === 0 ? (
+              <p className="muted-text" style={{ margin: 0, fontSize: 12 }}>
+                Gunakan <b>Susun Pakai AI</b>, <b>Pecah Teks</b>, atau <b>+ Item</b> agar tiap barang bisa diceklis ✅ (Ada) / ❌ (Tidak ada / tidak bisa dikirim).
+              </p>
+            ) : (
+              <>
+                <div className="checklist-stats-bar compact">
+                  <span className="stat-badge ok">✅ {checklistStats.available} Ada</span>
+                  <span className="stat-badge bad">❌ {checklistStats.unavailable} X</span>
+                  <span className="stat-badge wait">⬜ {checklistStats.pending} Belum</span>
+                </div>
+                <div className="checklist-form-list">
+                  {items.map((it, idx) => (
+                    <div
+                      key={it.id}
+                      className={`checklist-form-row status-${it.status}`}
+                    >
+                      <span className="checklist-num">{idx + 1}.</span>
+                      <div className="checklist-form-inputs">
+                        <input
+                          type="text"
+                          value={it.name}
+                          onChange={(e) =>
+                            handleUpdateChecklistItem(it.id, { name: e.target.value })
+                          }
+                          placeholder="Nama barang..."
+                        />
+                        {(it.qty || it.note) && (
+                          <div className="checklist-submeta">
+                            {it.qty && <span className="qty-chip">{it.qty}</span>}
+                            {it.note && <span className="note-chip">{it.note}</span>}
+                          </div>
+                        )}
+                      </div>
+                      <div className="checklist-toggle-pair">
+                        <button
+                          type="button"
+                          className={`chk-btn ok ${it.status === 'available' ? 'active' : ''}`}
+                          onClick={() => handleToggleChecklistStatus(it.id, 'available')}
+                          title="Barang Ada"
+                        >
+                          <Check size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`chk-btn bad ${it.status === 'unavailable' ? 'active' : ''}`}
+                          onClick={() => handleToggleChecklistStatus(it.id, 'unavailable')}
+                          title="Tidak Ada / Tidak Bisa Dikirim"
+                        >
+                          <X size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="chk-btn del"
+                          onClick={() => handleRemoveChecklistItem(it.id)}
+                          title="Hapus baris"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
 
           <div className="form-grid-2">
             <label className="field">
@@ -352,7 +635,7 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Misal: Fragile, titip ke mas kurir jam 2"
+              placeholder="Misal: Fragile, kardus dibuang biar ga berat"
             />
           </label>
 

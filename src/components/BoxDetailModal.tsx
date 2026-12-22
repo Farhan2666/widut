@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   X,
   Camera,
@@ -14,9 +14,19 @@ import {
   Package,
   Copy,
   RotateCcw,
+  Check,
+  Sparkles,
+  ListChecks,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   BoxRecord,
+  ByokConfig,
+  ChecklistItem,
+  ChecklistItemStatus,
+  ITEM_UNAVAILABLE_REASONS,
   PhotoItem,
   REJECT_REASONS,
   STATUS_LABELS,
@@ -26,17 +36,26 @@ import {
   compressImageFile,
   formatDateShort,
   formatDateTime,
+  getChecklistStats,
   openWhatsAppDirect,
+  parseChecklistFromText,
   shareReportNativeOrFallback,
   uid,
 } from '../utils/helpers';
+import { isByokActive, parseWidutTextWithByokAi } from '../services/byokAi';
 
 interface BoxDetailModalProps {
   box: BoxRecord;
   operatorName: string;
   defaultWaNumber: string;
+  byok: ByokConfig;
   onClose: () => void;
   onEdit: (box: BoxRecord) => void;
+  onUpdateChecklist: (
+    box: BoxRecord,
+    items: ChecklistItem[],
+    auditNote?: string
+  ) => void;
   onMoveToOutToday: (box: BoxRecord) => void;
   onMarkRejected: (box: BoxRecord, reason: string) => void;
   onCompleteHandover: (
@@ -53,8 +72,10 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
   box,
   operatorName,
   defaultWaNumber,
+  byok,
   onClose,
   onEdit,
+  onUpdateChecklist,
   onMoveToOutToday,
   onMarkRejected,
   onCompleteHandover,
@@ -71,12 +92,119 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
   const [rejectReason, setRejectReason] = useState(REJECT_REASONS[0]);
   const [customReject, setCustomReject] = useState('');
 
+  const [checklistFilter, setChecklistFilter] = useState<
+    'all' | ChecklistItemStatus
+  >('all');
+  const [showRawText, setShowRawText] = useState(false);
+  const [convertingAi, setConvertingAi] = useState(false);
+  const [expandedReasonId, setExpandedReasonId] = useState<string | null>(null);
+
   const [zoomPhoto, setZoomPhoto] = useState<PhotoItem | null>(null);
   const [toast, setToast] = useState('');
 
   const showTempToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
+  };
+
+  const isCompleted = box.status === 'terkirim';
+  const canEditChecklist = !isCompleted && !box.isArchived;
+  const byokReady = isByokActive(byok);
+
+  const checklistItems = box.items || [];
+  const stats = useMemo(() => getChecklistStats(checklistItems), [checklistItems]);
+
+  const visibleChecklist = useMemo(() => {
+    if (checklistFilter === 'all') return checklistItems;
+    return checklistItems.filter((it) => it.status === checklistFilter);
+  }, [checklistItems, checklistFilter]);
+
+  const handleToggleItemStatus = (
+    itemId: string,
+    target: ChecklistItemStatus
+  ) => {
+    if (!canEditChecklist) return;
+    const next = checklistItems.map((it) => {
+      if (it.id !== itemId) return it;
+      const nextStatus: ChecklistItemStatus =
+        it.status === target ? 'pending' : target;
+      if (nextStatus === 'unavailable') {
+        setExpandedReasonId(itemId);
+      } else if (expandedReasonId === itemId) {
+        setExpandedReasonId(null);
+      }
+      return {
+        ...it,
+        status: nextStatus,
+        unavailableReason:
+          nextStatus === 'unavailable' ? it.unavailableReason : undefined,
+      };
+    });
+    onUpdateChecklist(box, next);
+  };
+
+  const handleSetUnavailableReason = (itemId: string, reason: string) => {
+    if (!canEditChecklist) return;
+    const next = checklistItems.map((it) =>
+      it.id === itemId ? { ...it, unavailableReason: reason } : it
+    );
+    onUpdateChecklist(box, next);
+  };
+
+  const handleMarkAllStatus = (target: ChecklistItemStatus) => {
+    if (!canEditChecklist || checklistItems.length === 0) return;
+    const next = checklistItems.map((it) => ({
+      ...it,
+      status: target,
+      unavailableReason: target === 'unavailable' ? it.unavailableReason : undefined,
+    }));
+    const label =
+      target === 'available'
+        ? 'Semua barang ditandai Ada (✅)'
+        : 'Status ceklis barang direset';
+    onUpdateChecklist(box, next, label);
+    showTempToast(label);
+  };
+
+  const handleConvertRawOffline = () => {
+    const extracted = parseChecklistFromText(box.itemsDescription);
+    if (extracted.length === 0) {
+      showTempToast('Tidak ada baris barang yang bisa dipisahkan.');
+      return;
+    }
+    onUpdateChecklist(
+      box,
+      extracted,
+      `Rincian barang diubah menjadi ${extracted.length} item ceklis (Offline)`
+    );
+    showTempToast(`📋 ${extracted.length} barang siap diceklis!`);
+  };
+
+  const handleConvertRawWithAi = async () => {
+    if (!byokReady) {
+      showTempToast('Aktifkan AI BYOK di menu Pengaturan dulu ya 💜');
+      return;
+    }
+    setConvertingAi(true);
+    try {
+      const parsed = await parseWidutTextWithByokAi(box.itemsDescription, byok);
+      if (parsed.items.length === 0) {
+        showTempToast('AI tidak menemukan daftar barang pada teks tersebut.');
+        return;
+      }
+      onUpdateChecklist(
+        box,
+        parsed.items,
+        `AI menyusun ${parsed.items.length} item ceklis dari rincian barang`
+      );
+      showTempToast(`🤖 AI menyusun ${parsed.items.length} barang siap diceklis!`);
+    } catch (err) {
+      showTempToast(
+        err instanceof Error ? err.message : 'Gagal menyusun dengan AI'
+      );
+    } finally {
+      setConvertingAi(false);
+    }
   };
 
   const handleHandoverPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,8 +261,6 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
     }
   };
 
-  const isCompleted = box.status === 'terkirim';
-
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
       <div className="modal-sheet modal-detail">
@@ -182,10 +308,220 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
               <span>Jadwal Keluar</span>
               <strong>{formatDateShort(box.scheduledOutDate)}</strong>
             </div>
-            <div className="detail-block">
-              <span>Rincian Barang</span>
-              <p>{box.itemsDescription}</p>
-            </div>
+
+            {/* Interactive Checklist OR Raw Rincian Barang */}
+            {checklistItems.length > 0 ? (
+              <div className="detail-checklist-wrap">
+                <div className="detail-checklist-head">
+                  <div className="detail-checklist-title">
+                    <ListChecks size={16} color="#7C3AED" />
+                    <span>Ceklis Barang ({stats.total})</span>
+                  </div>
+                  {canEditChecklist && (
+                    <div className="detail-checklist-quick">
+                      <button
+                        type="button"
+                        className="mini-chip-btn ok"
+                        onClick={() => handleMarkAllStatus('available')}
+                      >
+                        ✓ Semua
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-chip-btn"
+                        onClick={() => handleMarkAllStatus('pending')}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Summary Counters */}
+                <div className="checklist-stats-bar">
+                  <button
+                    type="button"
+                    className={`stat-badge all ${checklistFilter === 'all' ? 'selected' : ''}`}
+                    onClick={() => setChecklistFilter('all')}
+                  >
+                    Semua ({stats.total})
+                  </button>
+                  <button
+                    type="button"
+                    className={`stat-badge ok ${checklistFilter === 'available' ? 'selected' : ''}`}
+                    onClick={() =>
+                      setChecklistFilter((f) =>
+                        f === 'available' ? 'all' : 'available'
+                      )
+                    }
+                  >
+                    ✅ Ada ({stats.available})
+                  </button>
+                  <button
+                    type="button"
+                    className={`stat-badge bad ${checklistFilter === 'unavailable' ? 'selected' : ''}`}
+                    onClick={() =>
+                      setChecklistFilter((f) =>
+                        f === 'unavailable' ? 'all' : 'unavailable'
+                      )
+                    }
+                  >
+                    ❌ X ({stats.unavailable})
+                  </button>
+                  {stats.pending > 0 && (
+                    <button
+                      type="button"
+                      className={`stat-badge wait ${checklistFilter === 'pending' ? 'selected' : ''}`}
+                      onClick={() =>
+                        setChecklistFilter((f) =>
+                          f === 'pending' ? 'all' : 'pending'
+                        )
+                      }
+                    >
+                      ⬜ Belum ({stats.pending})
+                    </button>
+                  )}
+                </div>
+
+                {/* Checklist Rows */}
+                <div className="detail-checklist-list">
+                  {visibleChecklist.map((it) => {
+                    const origIndex = checklistItems.findIndex((x) => x.id === it.id);
+                    const isUnavail = it.status === 'unavailable';
+                    return (
+                      <div
+                        key={it.id}
+                        className={`detail-chk-item status-${it.status}`}
+                      >
+                        <div className="detail-chk-main">
+                          <span className="detail-chk-num">{origIndex + 1}.</span>
+                          <div className="detail-chk-text">
+                            <strong className={isUnavail ? 'strike-text' : ''}>
+                              {it.name}
+                            </strong>
+                            {(it.qty || it.note) && (
+                              <div className="checklist-submeta">
+                                {it.qty && <span className="qty-chip">{it.qty}</span>}
+                                {it.note && <span className="note-chip">{it.note}</span>}
+                              </div>
+                            )}
+                            {isUnavail && it.unavailableReason && (
+                              <span className="unavail-reason-pill">
+                                ❌ {it.unavailableReason}
+                              </span>
+                            )}
+                          </div>
+                          <div className="detail-chk-actions">
+                            <button
+                              type="button"
+                              disabled={!canEditChecklist}
+                              className={`chk-btn lg ok ${it.status === 'available' ? 'active' : ''}`}
+                              onClick={() => handleToggleItemStatus(it.id, 'available')}
+                              aria-label="Barang ada"
+                              title="Ada / Siap Kirim"
+                            >
+                              <Check size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canEditChecklist}
+                              className={`chk-btn lg bad ${isUnavail ? 'active' : ''}`}
+                              onClick={() => handleToggleItemStatus(it.id, 'unavailable')}
+                              aria-label="Barang tidak ada atau tidak bisa dikirim"
+                              title="Tidak Ada / Tidak Bisa Dikirim"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Quick reason chips when marked X */}
+                        {isUnavail &&
+                          canEditChecklist &&
+                          (expandedReasonId === it.id || !it.unavailableReason) && (
+                            <div className="unavail-reason-picker">
+                              <div className="reason-chips-row">
+                                {ITEM_UNAVAILABLE_REASONS.map((r) => (
+                                  <button
+                                    key={r}
+                                    type="button"
+                                    className={`reason-chip ${it.unavailableReason === r ? 'active' : ''}`}
+                                    onClick={() => {
+                                      handleSetUnavailableReason(it.id, r);
+                                      setExpandedReasonId(null);
+                                    }}
+                                  >
+                                    {r}
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="text"
+                                className="reason-custom-input"
+                                value={it.unavailableReason || ''}
+                                onChange={(e) =>
+                                  handleSetUnavailableReason(it.id, e.target.value)
+                                }
+                                placeholder="Atau ketik alasan singkat (opsional)..."
+                              />
+                            </div>
+                          )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Collapsible raw text reference */}
+                {box.itemsDescription && (
+                  <button
+                    type="button"
+                    className="raw-text-toggle"
+                    onClick={() => setShowRawText((v) => !v)}
+                  >
+                    {showRawText ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    <span>{showRawText ? 'Sembunyikan teks asli' : 'Lihat teks rincian asli'}</span>
+                  </button>
+                )}
+                {showRawText && (
+                  <p className="raw-text-preview">{box.itemsDescription}</p>
+                )}
+              </div>
+            ) : (
+              <div className="detail-block">
+                <div className="detail-block-head">
+                  <span>Rincian Barang</span>
+                  {canEditChecklist && box.itemsDescription.trim() && (
+                    <div className="convert-chk-btns">
+                      <button
+                        type="button"
+                        className="mini-chip-btn"
+                        onClick={handleConvertRawOffline}
+                      >
+                        <ListChecks size={12} /> Buat Ceklis
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-chip-btn ai"
+                        onClick={handleConvertRawWithAi}
+                        disabled={convertingAi}
+                      >
+                        {convertingAi ? (
+                          <>
+                            <Loader2 size={12} className="spin" /> AI...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles size={12} /> Susun AI
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <p>{box.itemsDescription}</p>
+              </div>
+            )}
+
             {box.notes && (
               <div className="detail-block">
                 <span>Catatan</span>

@@ -1,4 +1,4 @@
-import { AppSettings, BoxRecord } from '../types/widut';
+import { AppSettings, BoxRecord, DEFAULT_BYOK } from '../types/widut';
 
 const DB_NAME = 'widut_local_db';
 const DB_VERSION = 1;
@@ -10,7 +10,19 @@ const LS_SETTINGS_KEY = 'widut_settings_v1';
 const DEFAULT_SETTINGS: AppSettings = {
   operatorName: 'Widiya',
   defaultWaNumber: '',
+  byok: { ...DEFAULT_BYOK },
 };
+
+function mergeSettings(raw?: Partial<AppSettings> | null): AppSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(raw || {}),
+    byok: {
+      ...DEFAULT_BYOK,
+      ...(raw?.byok || {}),
+    },
+  };
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -104,17 +116,17 @@ export async function loadSettings(): Promise<AppSettings> {
       req.onsuccess = () => resolve(req.result?.value ?? null);
       req.onerror = () => reject(req.error);
     });
-    if (res) return { ...DEFAULT_SETTINGS, ...res };
+    if (res) return mergeSettings(res);
   } catch {
     // fallback below
   }
   try {
     const raw = localStorage.getItem(LS_SETTINGS_KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return mergeSettings(JSON.parse(raw));
   } catch {
     // ignore
   }
-  return { ...DEFAULT_SETTINGS };
+  return mergeSettings();
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {

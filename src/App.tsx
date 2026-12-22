@@ -15,13 +15,20 @@ import {
   Heart,
   FileSpreadsheet,
   UserCheck,
+  Bot,
+  Trash2,
+  Check,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   AppSettings,
+  BYOK_PROVIDERS,
   BoxRecord,
   BoxStatus,
+  ByokProvider,
+  ChecklistItem,
+  DEFAULT_BYOK,
   NavSection,
   PhotoItem,
   STATUS_LABELS,
@@ -33,12 +40,14 @@ import {
   saveManyBoxes,
   saveSettings,
 } from './services/storage';
+import { isByokActive } from './services/byokAi';
 import {
   buildWhatsAppBatchReport,
   createAudit,
   exportBoxesToCsv,
   formatDateShort,
   generateBoxCode,
+  getChecklistStats,
   openWhatsAppDirect,
   todayIsoDate,
   uid,
@@ -74,7 +83,7 @@ const SECTION_META: Record<
   },
   pengaturan: {
     title: 'Pengaturan & Backup',
-    subtitle: 'Identitas operator & cadangan data lokal',
+    subtitle: 'Identitas operator, AI BYOK & cadangan data lokal',
     emptyHint: '',
   },
 };
@@ -84,6 +93,7 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>({
     operatorName: 'Widiya',
     defaultWaNumber: '',
+    byok: { ...DEFAULT_BYOK },
   });
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>('masuk');
@@ -128,7 +138,7 @@ export const App: React.FC = () => {
         arsip++;
       } else if (b.status === 'tidak_bisa_dikirim') {
         ditolak++;
-      } else if (b.status === 'keluar_hari_ini' || b.scheduledOutDate === today && b.status === 'masuk') {
+      } else if (b.status === 'keluar_hari_ini' || (b.scheduledOutDate === today && b.status === 'masuk')) {
         if (b.status === 'keluar_hari_ini') keluar++;
         else masuk++;
       } else {
@@ -154,10 +164,14 @@ export const App: React.FC = () => {
       }
 
       if (!q) return true;
+      const inChecklist = (b.items || []).some((it) =>
+        it.name.toLowerCase().includes(q)
+      );
       return (
         b.boxCode.toLowerCase().includes(q) ||
         b.senderName.toLowerCase().includes(q) ||
         b.itemsDescription.toLowerCase().includes(q) ||
+        inChecklist ||
         b.destinationFlight.toLowerCase().includes(q) ||
         (b.rejectReason || '').toLowerCase().includes(q)
       );
@@ -185,6 +199,7 @@ export const App: React.FC = () => {
     senderName: string;
     senderPhone: string;
     itemsDescription: string;
+    items: ChecklistItem[];
     koliCount: number;
     weightKg: string;
     destinationFlight: string;
@@ -206,6 +221,9 @@ export const App: React.FC = () => {
       if (editingBox.itemsDescription !== data.itemsDescription) {
         changes.push('Rincian barang diperbarui');
       }
+      if ((editingBox.items?.length || 0) !== data.items.length) {
+        changes.push(`Ceklis: ${data.items.length} item`);
+      }
       if (editingBox.photos.length !== data.photos.length) {
         changes.push(`Foto: ${editingBox.photos.length} → ${data.photos.length}`);
       }
@@ -226,6 +244,8 @@ export const App: React.FC = () => {
       await persistBox(updated);
       notify(`Data ${updated.boxCode} diperbarui 💜`);
     } else {
+      const checklistNote =
+        data.items.length > 0 ? `, ${data.items.length} item ceklis` : '';
       const created: BoxRecord = {
         id: uid('box'),
         ...data,
@@ -236,7 +256,7 @@ export const App: React.FC = () => {
           createAudit(
             settings.operatorName,
             'Barang Dicatat',
-            `Masuk ke "${STATUS_LABELS[data.status]}" (${data.koliCount} koli, ${data.photos.length} foto)`
+            `Masuk ke "${STATUS_LABELS[data.status]}" (${data.koliCount} koli, ${data.photos.length} foto${checklistNote})`
           ),
         ],
       };
@@ -245,6 +265,26 @@ export const App: React.FC = () => {
     }
     setFormOpen(false);
     setEditingBox(null);
+  };
+
+  const handleUpdateChecklist = async (
+    box: BoxRecord,
+    items: ChecklistItem[],
+    auditNote?: string
+  ) => {
+    const now = new Date().toISOString();
+    const updated: BoxRecord = {
+      ...box,
+      items,
+      updatedAt: now,
+      auditTrail: auditNote
+        ? [
+            ...box.auditTrail,
+            createAudit(settings.operatorName, 'Ceklis Barang', auditNote),
+          ]
+        : box.auditTrail,
+    };
+    await persistBox(updated);
   };
 
   const handleMoveToOutToday = async (box: BoxRecord) => {
@@ -407,8 +447,13 @@ export const App: React.FC = () => {
         const reloaded = await loadAllBoxes();
         setBoxes(reloaded);
         if (parsed.settings) {
-          await saveSettings(parsed.settings);
-          setSettings(parsed.settings);
+          const mergedSettings: AppSettings = {
+            operatorName: parsed.settings.operatorName || 'Widiya',
+            defaultWaNumber: parsed.settings.defaultWaNumber || '',
+            byok: { ...DEFAULT_BYOK, ...(parsed.settings.byok || {}) },
+          };
+          await saveSettings(mergedSettings);
+          setSettings(mergedSettings);
         }
         notify(`Berhasil memulihkan ${parsed.boxes.length} data dari backup ✨`);
       } else {
@@ -419,6 +464,38 @@ export const App: React.FC = () => {
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleByokProviderChange = (provider: ByokProvider) => {
+    const preset = BYOK_PROVIDERS[provider];
+    setSettings((s) => ({
+      ...s,
+      byok: {
+        ...s.byok,
+        provider,
+        baseUrl: provider === 'custom' ? s.byok.baseUrl : preset.baseUrl,
+        model: provider === 'custom' ? s.byok.model : preset.defaultModel,
+      },
+    }));
+  };
+
+  const handleSaveByok = async () => {
+    await saveSettings(settings);
+    notify(
+      isByokActive(settings.byok)
+        ? 'AI BYOK berhasil disimpan & aktif 🤖💜'
+        : 'Pengaturan AI BYOK disimpan (API Key masih kosong)'
+    );
+  };
+
+  const handleClearByok = async () => {
+    const next: AppSettings = {
+      ...settings,
+      byok: { ...settings.byok, apiKey: '' },
+    };
+    setSettings(next);
+    await saveSettings(next);
+    notify('API Key AI BYOK dihapus');
   };
 
   const defaultFormStatus: BoxStatus =
@@ -537,58 +614,67 @@ export const App: React.FC = () => {
               </div>
             ) : (
               <div className="box-list">
-                {filteredBoxes.map((b) => (
-                  <article
-                    key={b.id}
-                    className="box-card"
-                    onClick={() => setSelectedBoxId(b.id)}
-                  >
-                    <div className="box-card-top">
-                      <span className="box-code-pill">
-                        <Package size={13} /> {b.boxCode}
-                      </span>
-                      <span className={`status-pill status-${b.status}`}>
-                        {STATUS_LABELS[b.status]}
-                      </span>
-                    </div>
+                {filteredBoxes.map((b) => {
+                  const chkStats = getChecklistStats(b.items);
+                  return (
+                    <article
+                      key={b.id}
+                      className="box-card"
+                      onClick={() => setSelectedBoxId(b.id)}
+                    >
+                      <div className="box-card-top">
+                        <span className="box-code-pill">
+                          <Package size={13} /> {b.boxCode}
+                        </span>
+                        <span className={`status-pill status-${b.status}`}>
+                          {STATUS_LABELS[b.status]}
+                        </span>
+                      </div>
 
-                    <div className="box-card-body">
-                      {b.photos.length > 0 && (
-                        <div className="box-card-thumb">
-                          <img src={b.photos[0].dataUrl} alt={b.boxCode} />
-                          {b.photos.length > 1 && (
-                            <span className="thumb-more">+{b.photos.length - 1}</span>
-                          )}
+                      <div className="box-card-body">
+                        {b.photos.length > 0 && (
+                          <div className="box-card-thumb">
+                            <img src={b.photos[0].dataUrl} alt={b.boxCode} />
+                            {b.photos.length > 1 && (
+                              <span className="thumb-more">+{b.photos.length - 1}</span>
+                            )}
+                          </div>
+                        )}
+                        <div className="box-card-info">
+                          <h3>{b.senderName}</h3>
+                          <p className="box-items-preview">{b.itemsDescription}</p>
+                          <div className="box-meta-row">
+                            <span>📦 {b.koliCount} koli</span>
+                            {chkStats.total > 0 && (
+                              <span className="box-chk-chip">
+                                ✅ {chkStats.available}/{chkStats.total}
+                                {chkStats.unavailable > 0 ? ` • ❌ ${chkStats.unavailable}` : ''}
+                              </span>
+                            )}
+                            {b.destinationFlight && <span>✈️ {b.destinationFlight}</span>}
+                            <span>📅 {formatDateShort(b.scheduledOutDate)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {b.status === 'tidak_bisa_dikirim' && b.rejectReason && (
+                        <div className="box-reject-strip">
+                          <ShieldAlert size={13} /> {b.rejectReason}
                         </div>
                       )}
-                      <div className="box-card-info">
-                        <h3>{b.senderName}</h3>
-                        <p className="box-items-preview">{b.itemsDescription}</p>
-                        <div className="box-meta-row">
-                          <span>📦 {b.koliCount} koli</span>
-                          {b.destinationFlight && <span>✈️ {b.destinationFlight}</span>}
-                          <span>📅 {formatDateShort(b.scheduledOutDate)}</span>
-                        </div>
-                      </div>
-                    </div>
 
-                    {b.status === 'tidak_bisa_dikirim' && b.rejectReason && (
-                      <div className="box-reject-strip">
-                        <ShieldAlert size={13} /> {b.rejectReason}
+                      <div className="box-card-foot">
+                        <span className="photo-indicator">
+                          <Camera size={13} />{' '}
+                          {b.photos.length > 0
+                            ? `${b.photos.length} foto`
+                            : 'Tanpa foto'}
+                        </span>
+                        <span className="tap-hint">Ketuk untuk ceklis & kirim WA →</span>
                       </div>
-                    )}
-
-                    <div className="box-card-foot">
-                      <span className="photo-indicator">
-                        <Camera size={13} />{' '}
-                        {b.photos.length > 0
-                          ? `${b.photos.length} foto`
-                          : 'Tanpa foto'}
-                      </span>
-                      <span className="tap-hint">Ketuk untuk detail & kirim WA →</span>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </>
@@ -633,6 +719,108 @@ export const App: React.FC = () => {
               </button>
             </div>
 
+            {/* AI BYOK Settings Card */}
+            <div className="settings-card">
+              <div className="settings-card-head between">
+                <div className="settings-card-head-left">
+                  <Bot size={20} color="#7C3AED" />
+                  <h3>AI (BYOK) — Input Otomatis</h3>
+                </div>
+                <span
+                  className={`byok-badge-head ${isByokActive(settings.byok) ? 'on' : 'off'}`}
+                >
+                  {isByokActive(settings.byok) ? 'Aktif' : 'Nonaktif'}
+                </span>
+              </div>
+              <p className="muted-text">
+                Aktifkan agar AI otomatis membaca & menyusun daftar barang dari
+                copy-paste chat WA menjadi ceklis ✅ / ❌ siap klik. API Key hanya
+                disimpan lokal di HP kamu.
+              </p>
+
+              <div className="form-grid-2">
+                <label className="field">
+                  <span>Provider AI</span>
+                  <select
+                    value={settings.byok.provider}
+                    onChange={(e) =>
+                      handleByokProviderChange(e.target.value as ByokProvider)
+                    }
+                  >
+                    {(Object.keys(BYOK_PROVIDERS) as ByokProvider[]).map((key) => (
+                      <option key={key} value={key}>
+                        {BYOK_PROVIDERS[key].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Model</span>
+                  <input
+                    type="text"
+                    value={settings.byok.model}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        byok: { ...s.byok, model: e.target.value },
+                      }))
+                    }
+                    placeholder="mis. deepseek/deepseek-chat"
+                  />
+                </label>
+              </div>
+
+              {settings.byok.provider === 'custom' && (
+                <label className="field">
+                  <span>Base URL (OpenAI-compatible)</span>
+                  <input
+                    type="url"
+                    value={settings.byok.baseUrl}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        byok: { ...s.byok, baseUrl: e.target.value },
+                      }))
+                    }
+                    placeholder="https://api.example.com/v1"
+                  />
+                </label>
+              )}
+
+              <label className="field">
+                <span>API Key</span>
+                <input
+                  type="password"
+                  value={settings.byok.apiKey}
+                  onChange={(e) =>
+                    setSettings((s) => ({
+                      ...s,
+                      byok: { ...s.byok, apiKey: e.target.value },
+                    }))
+                  }
+                  placeholder="sk-..."
+                  autoComplete="off"
+                />
+              </label>
+
+              <div className="settings-btn-row">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleClearByok}
+                >
+                  <Trash2 size={15} /> Hapus Key
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleSaveByok}
+                >
+                  <Check size={16} /> Simpan AI BYOK
+                </button>
+              </div>
+            </div>
+
             <div className="settings-card">
               <div className="settings-card-head">
                 <FileSpreadsheet size={20} color="#EC4899" />
@@ -662,7 +850,7 @@ export const App: React.FC = () => {
                   <Upload size={16} /> Pulihkan Data dari Backup JSON
                   <input
                     type="file"
-                    accept="application/json"
+                    accept="application/json,.json"
                     onChange={handleImportBackupJson}
                     hidden
                   />
@@ -732,6 +920,8 @@ export const App: React.FC = () => {
           defaultStatus={defaultFormStatus}
           suggestedCode={generateBoxCode(boxes)}
           operatorName={settings.operatorName}
+          byok={settings.byok}
+          onOpenSettings={() => setActiveSection('pengaturan')}
           onSave={handleSaveForm}
           onClose={() => {
             setFormOpen(false);
@@ -746,12 +936,14 @@ export const App: React.FC = () => {
           box={selectedBox}
           operatorName={settings.operatorName}
           defaultWaNumber={settings.defaultWaNumber}
+          byok={settings.byok}
           onClose={() => setSelectedBoxId(null)}
           onEdit={(b) => {
             setSelectedBoxId(null);
             setEditingBox(b);
             setFormOpen(true);
           }}
+          onUpdateChecklist={handleUpdateChecklist}
           onMoveToOutToday={handleMoveToOutToday}
           onMarkRejected={handleMarkRejected}
           onCompleteHandover={handleCompleteHandover}

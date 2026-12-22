@@ -1289,3 +1289,578 @@ body,
   font-size: 12.5px;
   text-align: center;
 }
+
+
+/* =========================================================
+   AI BYOK & Interactive Item Checklist Styles
+   ========================================================= */
+
+@keyframes widutSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: widutSpin 0.9s linear infinite;
+}
+
+.wa-paste-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.byok-pill,
+.byok-badge-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.byok-pill.on,
+.byok-badge-head.on {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.byok-pill.off,
+.byok-badge-head.off {
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+
+.btn-ai-sm {
+  border: none;
+  background: linear-gradient(135deg, #7c3aed, #ec4899);
+  color: #fff;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.btn-ai-sm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.parse-err-box {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-btn-sm {
+  align-self: flex-start;
+  border: none;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.settings-card-head.between {
+  justify-content: space-between;
+}
+
+.settings-card-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-btn-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Checklist Editor in Form Modal */
+.checklist-editor-card {
+  background: #faf8ff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklist-editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.checklist-editor-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--purple-deep);
+}
+
+.checklist-editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-chip-btn {
+  border: 1px solid var(--border-soft);
+  background: #fff;
+  color: var(--purple-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.mini-chip-btn.primary {
+  background: var(--purple-main);
+  border-color: var(--purple-main);
+  color: #fff;
+}
+
+.mini-chip-btn.ai {
+  background: linear-gradient(135deg, #7c3aed, #ec4899);
+  border-color: transparent;
+  color: #fff;
+}
+
+.mini-chip-btn.ok {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.mini-chip-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Checklist Stats & Filter Pills */
+.checklist-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.checklist-stats-bar.compact {
+  gap: 5px;
+}
+
+.stat-badge {
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #f3e8ff;
+  color: var(--purple-deep);
+}
+
+.stat-badge.all {
+  background: #f3e8ff;
+  color: #5b21b6;
+}
+
+.stat-badge.ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stat-badge.bad {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.stat-badge.wait {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.stat-badge.selected {
+  border-color: currentColor;
+  box-shadow: 0 2px 8px rgba(76, 29, 149, 0.14);
+}
+
+/* Form Checklist Rows */
+.checklist-form-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.checklist-form-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  background: #fff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 7px 8px;
+}
+
+.checklist-form-row.status-available {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.checklist-form-row.status-unavailable {
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
+.checklist-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  padding-top: 7px;
+  min-width: 22px;
+}
+
+.checklist-form-inputs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checklist-form-inputs input {
+  width: 100%;
+  border: 1px solid #e9d5ff;
+  border-radius: 9px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-dark);
+  background: #fff;
+}
+
+.checklist-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.qty-chip {
+  font-size: 11px;
+  font-weight: 700;
+  background: #ede9fe;
+  color: #5b21b6;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.note-chip {
+  font-size: 11px;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.checklist-toggle-pair,
+.detail-chk-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chk-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.chk-btn.lg {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.chk-btn:active {
+  transform: scale(0.92);
+}
+
+.chk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chk-btn.ok:hover {
+  border-color: #22c55e;
+  color: #16a34a;
+}
+
+.chk-btn.ok.active {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.28);
+}
+
+.chk-btn.bad:hover {
+  border-color: #f43f5e;
+  color: #e11d48;
+}
+
+.chk-btn.bad.active {
+  background: #e11d48;
+  border-color: #be123c;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.28);
+}
+
+.chk-btn.del {
+  border-color: transparent;
+  background: transparent;
+  color: #94a3b8;
+  width: 26px;
+}
+
+.chk-btn.del:hover {
+  color: #e11d48;
+  background: #fff1f2;
+}
+
+/* Detail Modal Interactive Checklist */
+.detail-block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.convert-chk-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-checklist-wrap {
+  border-top: 1px dashed var(--border-soft);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-checklist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.detail-checklist-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--purple-deep);
+}
+
+.detail-checklist-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-chk-item {
+  background: #fff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.detail-chk-item.status-available {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.detail-chk-item.status-unavailable {
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
+.detail-chk-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.detail-chk-num {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  min-width: 24px;
+  padding-top: 2px;
+}
+
+.detail-chk-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.detail-chk-text strong {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--text-dark);
+  word-break: break-word;
+}
+
+.strike-text {
+  text-decoration: line-through;
+  color: #9f1239 !important;
+}
+
+.unavail-reason-pill {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffe4e6;
+  color: #be123c;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.unavail-reason-picker {
+  border-top: 1px dashed #fda4af;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reason-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.reason-chip {
+  border: 1px solid #fda4af;
+  background: #fff;
+  color: #9f1239;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.reason-chip.active {
+  background: #e11d48;
+  border-color: #be123c;
+  color: #fff;
+}
+
+.reason-custom-input {
+  width: 100%;
+  border: 1px solid #fda4af;
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text-dark);
+}
+
+.raw-text-toggle {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: var(--purple-main);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.raw-text-preview {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.box-chk-chip {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+}
