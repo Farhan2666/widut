@@ -11,6 +11,81 @@ export type NavSection =
   | 'arsip'
   | 'pengaturan';
 
+export type AppTheme =
+  | 'widut_purple'
+  | 'pink_pastel'
+  | 'dark'
+  | 'dark_pink'
+  | 'mint_fresh'
+  | 'peach_cream';
+
+export interface ThemeOption {
+  id: AppTheme;
+  label: string;
+  emoji: string;
+  desc: string;
+  statusBarColor: string;
+  isDark: boolean;
+  swatches: [string, string, string];
+}
+
+export const THEME_OPTIONS: ThemeOption[] = [
+  {
+    id: 'pink_pastel',
+    label: 'Pink Pastel',
+    emoji: '🌸',
+    desc: 'Pink muda manis & lembut',
+    statusBarColor: '#F472B6',
+    isDark: false,
+    swatches: ['#FFF0F6', '#F9A8D4', '#EC4899'],
+  },
+  {
+    id: 'widut_purple',
+    label: 'Ungu Widut',
+    emoji: '💜',
+    desc: 'Tema BTS ungu-pink asli',
+    statusBarColor: '#5B21B6',
+    isDark: false,
+    swatches: ['#EDE9FE', '#8B5CF6', '#EC4899'],
+  },
+  {
+    id: 'dark',
+    label: 'Gelap Elegan',
+    emoji: '🌙',
+    desc: 'Nyaman di mata saat malam',
+    statusBarColor: '#130D24',
+    isDark: true,
+    swatches: ['#130D24', '#261B45', '#A78BFA'],
+  },
+  {
+    id: 'dark_pink',
+    label: 'Pink Gelap',
+    emoji: '🖤',
+    desc: 'Dark mode aksen pink rose',
+    statusBarColor: '#1B0D18',
+    isDark: true,
+    swatches: ['#1B0D18', '#33172D', '#F472B6'],
+  },
+  {
+    id: 'mint_fresh',
+    label: 'Mint Segar',
+    emoji: '🌿',
+    desc: 'Hijau pastel adem & bersih',
+    statusBarColor: '#0D9488',
+    isDark: false,
+    swatches: ['#ECFDF5', '#5EEAD4', '#0D9488'],
+  },
+  {
+    id: 'peach_cream',
+    label: 'Peach Hangat',
+    emoji: '🍑',
+    desc: 'Krem peach ceria & lembut',
+    statusBarColor: '#FB7185',
+    isDark: false,
+    swatches: ['#FFF7ED', '#FDBA74', '#FB7185'],
+  },
+];
+
 export type PhotoKind = 'boks' | 'barang' | 'serah_terima';
 
 export type ByokProvider = 'openrouter' | 'deepseek' | 'gemini' | 'custom';
@@ -122,6 +197,7 @@ export interface BoxRecord {
 export interface AppSettings {
   operatorName: string;
   defaultWaNumber: string;
+  theme: AppTheme;
   byok: ByokConfig;
 }
 

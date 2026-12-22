@@ -7,7 +7,15 @@
   --pink-pastel: #fbcfe8;
   --pink-soft: #fdf2f8;
   --bg-grad: linear-gradient(160deg, #f5f0ff 0%, #fdf2f8 52%, #ede9fe 100%);
+  --topbar-grad: linear-gradient(135deg, #4c1d95 0%, #7c3aed 65%, #db2777 100%);
+  --hero-grad: linear-gradient(135deg, #ede9fe 0%, #fce7f3 100%);
+  --fab-grad: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  --btn-primary-grad: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+  --modal-head-grad: linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%);
   --card-bg: rgba(255, 255, 255, 0.94);
+  --surface: #ffffff;
+  --surface-alt: #faf8ff;
+  --nav-bg: rgba(255, 255, 255, 0.96);
   --text-dark: #2e1065;
   --text-muted: #6b5b8a;
   --border-soft: rgba(139, 92, 246, 0.18);
@@ -1863,4 +1871,578 @@ body,
   padding: 1px 7px;
   border-radius: 999px;
   font-weight: 700;
+}
+
+
+/* =========================================================
+   Multi-Theme Support & Theme Picker UI
+   ========================================================= */
+
+/* Wire key surfaces to theme variables */
+.top-bar {
+  background: var(--topbar-grad);
+}
+
+.hero-strip {
+  background: var(--hero-grad);
+  border-color: var(--border-soft);
+}
+
+.hero-chip {
+  background: var(--surface);
+}
+
+.mini-stat {
+  background: var(--card-bg);
+}
+
+.mini-stat.active {
+  background: var(--surface);
+}
+
+.search-wrap {
+  background: var(--surface);
+}
+
+.bottom-nav {
+  background: var(--nav-bg);
+}
+
+.bottom-nav .fab-center {
+  background: var(--fab-grad);
+}
+
+.side-drawer {
+  background: var(--surface);
+}
+
+.drawer-header {
+  background: var(--topbar-grad);
+}
+
+.drawer-nav-item.active {
+  background: var(--hero-grad);
+}
+
+.drawer-nav-item.active .drawer-nav-icon {
+  background: var(--fab-grad);
+}
+
+.modal-sheet {
+  background: var(--surface);
+}
+
+.modal-header {
+  background: var(--modal-head-grad);
+}
+
+.detail-card,
+.checklist-editor-card {
+  background: var(--surface-alt);
+}
+
+.field input,
+.field textarea,
+.field select {
+  background: var(--surface-alt);
+  color: var(--text-dark);
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  background: var(--surface);
+}
+
+.btn-primary {
+  background: var(--btn-primary-grad);
+}
+
+.btn-ai-sm,
+.mini-chip-btn.ai,
+.photo-action-btn {
+  background: var(--fab-grad);
+}
+
+/* ---------- 1. Pink Pastel (Pink Muda Buat Cewek 🌸) ---------- */
+:root[data-theme='pink_pastel'] {
+  --purple-deep: #9d174d;
+  --purple-main: #ec4899;
+  --purple-soft: #fce7f3;
+  --lavender: #fbcfe8;
+  --pink-main: #f43f5e;
+  --pink-pastel: #fbcfe8;
+  --pink-soft: #fff0f6;
+  --bg-grad: linear-gradient(160deg, #fff5f8 0%, #ffe4ef 52%, #ffd6e8 100%);
+  --topbar-grad: linear-gradient(135deg, #f472b6 0%, #ec4899 60%, #fb7185 100%);
+  --hero-grad: linear-gradient(135deg, #ffe4f1 0%, #fff0f6 100%);
+  --fab-grad: linear-gradient(135deg, #f472b6 0%, #ec4899 100%);
+  --btn-primary-grad: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
+  --modal-head-grad: linear-gradient(135deg, #fff0f6 0%, #ffe4ef 100%);
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --surface: #ffffff;
+  --surface-alt: #fff7fa;
+  --nav-bg: rgba(255, 247, 250, 0.97);
+  --text-dark: #500724;
+  --text-muted: #9d4e6f;
+  --border-soft: rgba(236, 72, 153, 0.22);
+  --shadow-soft: 0 10px 26px rgba(236, 72, 153, 0.14);
+}
+
+:root[data-theme='pink_pastel'] .status-masuk {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+:root[data-theme='pink_pastel'] .status-keluar_hari_ini {
+  background: #ffe4e6;
+  color: #e11d48;
+}
+
+/* ---------- 2. Gelap Elegan (Dark Mode 🌙) ---------- */
+:root[data-theme='dark'] {
+  --purple-deep: #e9d5ff;
+  --purple-main: #a78bfa;
+  --purple-soft: #261b45;
+  --lavender: #3b2d63;
+  --pink-main: #f472b6;
+  --pink-pastel: #502243;
+  --pink-soft: #1f1636;
+  --bg-grad: linear-gradient(160deg, #0d0919 0%, #140e26 55%, #19102e 100%);
+  --topbar-grad: linear-gradient(135deg, #1b1136 0%, #3b1c78 65%, #701a5c 100%);
+  --hero-grad: linear-gradient(135deg, #1e1538 0%, #2a1842 100%);
+  --fab-grad: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  --btn-primary-grad: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+  --modal-head-grad: linear-gradient(135deg, #1d1436 0%, #29183f 100%);
+  --card-bg: rgba(28, 20, 50, 0.94);
+  --surface: #18112b;
+  --surface-alt: #21183b;
+  --nav-bg: rgba(20, 14, 38, 0.96);
+  --text-dark: #f5f3ff;
+  --text-muted: #b4a5d6;
+  --border-soft: rgba(167, 139, 250, 0.22);
+  --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --danger: #fb7185;
+  --danger-soft: rgba(225, 29, 72, 0.22);
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.2);
+}
+
+/* ---------- 3. Pink Gelap (Dark Pink 🖤🌸) ---------- */
+:root[data-theme='dark_pink'] {
+  --purple-deep: #fbcfe8;
+  --purple-main: #f472b6;
+  --purple-soft: #36172d;
+  --lavender: #542243;
+  --pink-main: #fb7185;
+  --pink-pastel: #5c213e;
+  --pink-soft: #261020;
+  --bg-grad: linear-gradient(160deg, #140912 0%, #1e0d1b 55%, #271022 100%);
+  --topbar-grad: linear-gradient(135deg, #3b0d2c 0%, #831843 60%, #be185d 100%);
+  --hero-grad: linear-gradient(135deg, #2b1224 0%, #3b152c 100%);
+  --fab-grad: linear-gradient(135deg, #ec4899 0%, #fb7185 100%);
+  --btn-primary-grad: linear-gradient(135deg, #db2777 0%, #f472b6 100%);
+  --modal-head-grad: linear-gradient(135deg, #291122 0%, #38152b 100%);
+  --card-bg: rgba(38, 17, 33, 0.94);
+  --surface: #1f0e1b;
+  --surface-alt: #2b1426;
+  --nav-bg: rgba(26, 11, 22, 0.96);
+  --text-dark: #fdf2f8;
+  --text-muted: #d6a4c2;
+  --border-soft: rgba(244, 114, 182, 0.25);
+  --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --danger: #fb7185;
+  --danger-soft: rgba(225, 29, 72, 0.24);
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.2);
+}
+
+/* ---------- 4. Mint Segar (Mint Pastel 🌿) ---------- */
+:root[data-theme='mint_fresh'] {
+  --purple-deep: #115e59;
+  --purple-main: #0d9488;
+  --purple-soft: #ccfbf1;
+  --lavender: #99f6e4;
+  --pink-main: #10b981;
+  --pink-pastel: #a7f3d0;
+  --pink-soft: #ecfdf5;
+  --bg-grad: linear-gradient(160deg, #f0fdfa 0%, #ecfdf5 52%, #e0f2fe 100%);
+  --topbar-grad: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #10b981 100%);
+  --hero-grad: linear-gradient(135deg, #ccfbf1 0%, #d1fae5 100%);
+  --fab-grad: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+  --btn-primary-grad: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  --modal-head-grad: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%);
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --surface: #ffffff;
+  --surface-alt: #f4fdfb;
+  --nav-bg: rgba(255, 255, 255, 0.96);
+  --text-dark: #134e4a;
+  --text-muted: #4b7b76;
+  --border-soft: rgba(13, 148, 136, 0.2);
+  --shadow-soft: 0 10px 26px rgba(13, 148, 136, 0.11);
+}
+
+:root[data-theme='mint_fresh'] .status-masuk {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+/* ---------- 5. Peach Hangat (Peach Cream 🍑) ---------- */
+:root[data-theme='peach_cream'] {
+  --purple-deep: #9a3412;
+  --purple-main: #ea580c;
+  --purple-soft: #ffedd5;
+  --lavender: #fed7aa;
+  --pink-main: #fb7185;
+  --pink-pastel: #fecdd3;
+  --pink-soft: #fff7ed;
+  --bg-grad: linear-gradient(160deg, #fffaf5 0%, #fff1e6 52%, #ffe4e6 100%);
+  --topbar-grad: linear-gradient(135deg, #ea580c 0%, #f97316 55%, #fb7185 100%);
+  --hero-grad: linear-gradient(135deg, #ffedd5 0%, #ffe4e6 100%);
+  --fab-grad: linear-gradient(135deg, #f97316 0%, #fb7185 100%);
+  --btn-primary-grad: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+  --modal-head-grad: linear-gradient(135deg, #fff7ed 0%, #fff1f2 100%);
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --surface: #ffffff;
+  --surface-alt: #fffaf5;
+  --nav-bg: rgba(255, 250, 245, 0.96);
+  --text-dark: #431407;
+  --text-muted: #9a5b44;
+  --border-soft: rgba(234, 88, 12, 0.2);
+  --shadow-soft: 0 10px 26px rgba(234, 88, 12, 0.12);
+}
+
+:root[data-theme='peach_cream'] .status-masuk {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+/* ---------- Dark Mode Shared Surface Adjustments ---------- */
+:root[data-theme='dark'] .wa-paste-card,
+:root[data-theme='dark_pink'] .wa-paste-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(124, 58, 237, 0.16) 100%);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+:root[data-theme='dark'] .wa-paste-toggle,
+:root[data-theme='dark_pink'] .wa-paste-toggle {
+  color: #6ee7b7;
+}
+
+:root[data-theme='dark'] .wa-paste-body textarea,
+:root[data-theme='dark_pink'] .wa-paste-body textarea {
+  background: var(--surface);
+  color: var(--text-dark);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+:root[data-theme='dark'] .detail-chk-item,
+:root[data-theme='dark_pink'] .detail-chk-item,
+:root[data-theme='dark'] .checklist-form-row,
+:root[data-theme='dark_pink'] .checklist-form-row,
+:root[data-theme='dark'] .raw-text-preview,
+:root[data-theme='dark_pink'] .raw-text-preview {
+  background: var(--surface);
+  border-color: var(--border-soft);
+}
+
+:root[data-theme='dark'] .detail-chk-item.status-available,
+:root[data-theme='dark_pink'] .detail-chk-item.status-available,
+:root[data-theme='dark'] .checklist-form-row.status-available,
+:root[data-theme='dark_pink'] .checklist-form-row.status-available {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+:root[data-theme='dark'] .detail-chk-item.status-unavailable,
+:root[data-theme='dark_pink'] .detail-chk-item.status-unavailable,
+:root[data-theme='dark'] .checklist-form-row.status-unavailable,
+:root[data-theme='dark_pink'] .checklist-form-row.status-unavailable {
+  background: rgba(244, 63, 94, 0.15);
+  border-color: rgba(251, 113, 133, 0.45);
+}
+
+:root[data-theme='dark'] .strike-text,
+:root[data-theme='dark_pink'] .strike-text {
+  color: #fda4af !important;
+}
+
+:root[data-theme='dark'] .chk-btn,
+:root[data-theme='dark_pink'] .chk-btn,
+:root[data-theme='dark'] .mini-chip-btn,
+:root[data-theme='dark_pink'] .mini-chip-btn,
+:root[data-theme='dark'] .btn-secondary-sm,
+:root[data-theme='dark_pink'] .btn-secondary-sm,
+:root[data-theme='dark'] .btn-ghost,
+:root[data-theme='dark_pink'] .btn-ghost,
+:root[data-theme='dark'] .photo-action-btn.secondary,
+:root[data-theme='dark_pink'] .photo-action-btn.secondary,
+:root[data-theme='dark'] .photo-kind-tabs,
+:root[data-theme='dark_pink'] .photo-kind-tabs,
+:root[data-theme='dark'] .optional-chip,
+:root[data-theme='dark_pink'] .optional-chip {
+  background: var(--surface-alt);
+  color: var(--text-dark);
+  border-color: var(--border-soft);
+}
+
+:root[data-theme='dark'] .checklist-form-inputs input,
+:root[data-theme='dark_pink'] .checklist-form-inputs input,
+:root[data-theme='dark'] .reason-custom-input,
+:root[data-theme='dark_pink'] .reason-custom-input {
+  background: var(--surface-alt);
+  color: var(--text-dark);
+  border-color: var(--border-soft);
+}
+
+:root[data-theme='dark'] .reason-chip,
+:root[data-theme='dark_pink'] .reason-chip {
+  background: var(--surface-alt);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+:root[data-theme='dark'] .subform-card,
+:root[data-theme='dark_pink'] .subform-card {
+  background: var(--surface-alt);
+  border-color: var(--border-soft);
+}
+
+:root[data-theme='dark'] .subform-card.danger,
+:root[data-theme='dark_pink'] .subform-card.danger {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+:root[data-theme='dark'] .status-masuk,
+:root[data-theme='dark_pink'] .status-masuk {
+  background: rgba(167, 139, 250, 0.22);
+  color: #e9d5ff;
+}
+
+:root[data-theme='dark'] .status-keluar_hari_ini,
+:root[data-theme='dark_pink'] .status-keluar_hari_ini {
+  background: rgba(244, 114, 182, 0.22);
+  color: #fbcfe8;
+}
+
+:root[data-theme='dark'] .detail-success,
+:root[data-theme='dark_pink'] .detail-success {
+  color: #6ee7b7;
+}
+
+:root[data-theme='dark'] .box-chk-chip,
+:root[data-theme='dark_pink'] .box-chk-chip {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+:root[data-theme='dark'] .stat-badge.all,
+:root[data-theme='dark_pink'] .stat-badge.all {
+  background: var(--purple-soft);
+  color: var(--purple-deep);
+}
+
+:root[data-theme='dark'] .stat-badge.ok,
+:root[data-theme='dark_pink'] .stat-badge.ok {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+:root[data-theme='dark'] .stat-badge.bad,
+:root[data-theme='dark_pink'] .stat-badge.bad {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fda4af;
+}
+
+:root[data-theme='dark'] .stat-badge.wait,
+:root[data-theme='dark_pink'] .stat-badge.wait {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .qty-chip,
+:root[data-theme='dark_pink'] .qty-chip {
+  background: var(--purple-soft);
+  color: var(--purple-deep);
+}
+
+:root[data-theme='dark'] .note-chip,
+:root[data-theme='dark_pink'] .note-chip {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .unavail-reason-pill,
+:root[data-theme='dark_pink'] .unavail-reason-pill {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fda4af;
+}
+
+:root[data-theme='dark'] .drawer-badge.tone-purple,
+:root[data-theme='dark_pink'] .drawer-badge.tone-purple {
+  background: var(--purple-soft);
+  color: var(--purple-deep);
+}
+
+:root[data-theme='dark'] .drawer-badge.tone-pink,
+:root[data-theme='dark_pink'] .drawer-badge.tone-pink {
+  background: rgba(244, 114, 182, 0.22);
+  color: #fbcfe8;
+}
+
+:root[data-theme='dark'] .drawer-badge.tone-neutral,
+:root[data-theme='dark_pink'] .drawer-badge.tone-neutral {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .byok-pill.on,
+:root[data-theme='dark_pink'] .byok-pill.on,
+:root[data-theme='dark'] .byok-badge-head.on,
+:root[data-theme='dark_pink'] .byok-badge-head.on {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+:root[data-theme='dark'] .byok-pill.off,
+:root[data-theme='dark_pink'] .byok-pill.off,
+:root[data-theme='dark'] .byok-badge-head.off,
+:root[data-theme='dark_pink'] .byok-badge-head.off {
+  background: var(--purple-soft);
+  color: var(--purple-deep);
+}
+
+:root[data-theme='dark'] .global-toast,
+:root[data-theme='dark_pink'] .global-toast,
+:root[data-theme='dark'] .inline-toast,
+:root[data-theme='dark_pink'] .inline-toast {
+  background: var(--purple-main);
+  color: #140912;
+}
+
+/* ---------- Theme Picker Grid (Settings) ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.theme-card {
+  border: 2px solid var(--border-soft);
+  background: var(--surface-alt);
+  border-radius: 16px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-dark);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-card:active {
+  transform: scale(0.97);
+}
+
+.theme-card.active {
+  border-color: var(--purple-main);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2);
+}
+
+.theme-card-preview {
+  height: 46px;
+  border-radius: 11px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-card-emoji {
+  font-size: 20px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+}
+
+.theme-active-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: #16a34a;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.theme-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.theme-card-meta strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.theme-card-meta span {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+/* ---------- Side Drawer Quick Theme Switcher ---------- */
+.drawer-theme-bar {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-theme-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.drawer-theme-dots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.theme-dot-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.theme-dot-btn:active {
+  transform: scale(0.92);
+}
+
+.theme-dot-btn.active {
+  border-color: var(--text-dark);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  transform: scale(1.06);
 }

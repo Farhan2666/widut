@@ -18,11 +18,13 @@ import {
   Bot,
   Trash2,
   Check,
+  Palette,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   AppSettings,
+  AppTheme,
   BYOK_PROVIDERS,
   BoxRecord,
   BoxStatus,
@@ -32,6 +34,7 @@ import {
   NavSection,
   PhotoItem,
   STATUS_LABELS,
+  THEME_OPTIONS,
 } from './types/widut';
 import {
   loadAllBoxes,
@@ -93,6 +96,7 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>({
     operatorName: 'Widiya',
     defaultWaNumber: '',
+    theme: 'widut_purple',
     byok: { ...DEFAULT_BYOK },
   });
   const [loading, setLoading] = useState(true);
@@ -111,10 +115,23 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const activeTheme = settings.theme || 'widut_purple';
+    document.documentElement.setAttribute('data-theme', activeTheme);
+    const metaOpt =
+      THEME_OPTIONS.find((t) => t.id === activeTheme) || THEME_OPTIONS[1];
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', metaOpt.statusBarColor);
+    }
     if (Capacitor.isNativePlatform()) {
       StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-      StatusBar.setBackgroundColor({ color: '#5B21B6' }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: metaOpt.statusBarColor }).catch(
+        () => {}
+      );
     }
+  }, [settings.theme]);
+
+  useEffect(() => {
     (async () => {
       const [loadedBoxes, loadedSettings] = await Promise.all([
         loadAllBoxes(),
@@ -450,6 +467,7 @@ export const App: React.FC = () => {
           const mergedSettings: AppSettings = {
             operatorName: parsed.settings.operatorName || 'Widiya',
             defaultWaNumber: parsed.settings.defaultWaNumber || '',
+            theme: parsed.settings.theme || 'widut_purple',
             byok: { ...DEFAULT_BYOK, ...(parsed.settings.byok || {}) },
           };
           await saveSettings(mergedSettings);
@@ -464,6 +482,14 @@ export const App: React.FC = () => {
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleSelectTheme = async (theme: AppTheme) => {
+    const next: AppSettings = { ...settings, theme };
+    setSettings(next);
+    await saveSettings(next);
+    const label = THEME_OPTIONS.find((t) => t.id === theme)?.label || theme;
+    notify(`Tema diganti ke ${label} ✨`);
   };
 
   const handleByokProviderChange = (provider: ByokProvider) => {
@@ -681,6 +707,48 @@ export const App: React.FC = () => {
         ) : (
           /* Settings & Backup Page */
           <section className="settings-page">
+            {/* Theme Picker Card */}
+            <div className="settings-card">
+              <div className="settings-card-head">
+                <Palette size={20} color="var(--purple-main)" />
+                <h3>Tema & Tampilan Aplikasi</h3>
+              </div>
+              <p className="muted-text">
+                Pilih warna favoritmu — langsung berubah dan tersimpan otomatis.
+              </p>
+              <div className="theme-grid">
+                {THEME_OPTIONS.map((opt) => {
+                  const isActive = settings.theme === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`theme-card ${isActive ? 'active' : ''}`}
+                      onClick={() => handleSelectTheme(opt.id)}
+                    >
+                      <div
+                        className="theme-card-preview"
+                        style={{
+                          background: `linear-gradient(135deg, ${opt.swatches[0]} 0%, ${opt.swatches[1]} 55%, ${opt.swatches[2]} 100%)`,
+                        }}
+                      >
+                        <span className="theme-card-emoji">{opt.emoji}</span>
+                        {isActive && (
+                          <span className="theme-active-check">
+                            <Check size={12} />
+                          </span>
+                        )}
+                      </div>
+                      <div className="theme-card-meta">
+                        <strong>{opt.label}</strong>
+                        <span>{opt.desc}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="settings-card">
               <div className="settings-card-head">
                 <UserCheck size={20} color="#7C3AED" />
@@ -908,8 +976,10 @@ export const App: React.FC = () => {
         open={drawerOpen}
         activeSection={activeSection}
         operatorName={settings.operatorName}
+        currentTheme={settings.theme}
         counts={counts}
         onSelect={setActiveSection}
+        onSelectTheme={handleSelectTheme}
         onClose={() => setDrawerOpen(false)}
       />
 

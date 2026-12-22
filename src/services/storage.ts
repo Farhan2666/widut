@@ -10,6 +10,7 @@ const LS_SETTINGS_KEY = 'widut_settings_v1';
 const DEFAULT_SETTINGS: AppSettings = {
   operatorName: 'Widiya',
   defaultWaNumber: '',
+  theme: 'widut_purple',
   byok: { ...DEFAULT_BYOK },
 };
 

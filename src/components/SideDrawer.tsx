@@ -8,14 +8,16 @@ import {
   X,
   Heart,
   Sparkles,
+  Palette,
 } from 'lucide-react';
-import { NavSection } from '../types/widut';
+import { AppTheme, NavSection, THEME_OPTIONS } from '../types/widut';
 import { WidutLogo } from './WidutLogo';
 
 interface SideDrawerProps {
   open: boolean;
   activeSection: NavSection;
   operatorName: string;
+  currentTheme: AppTheme;
   counts: {
     masuk: number;
     keluar: number;
@@ -23,6 +25,7 @@ interface SideDrawerProps {
     arsip: number;
   };
   onSelect: (section: NavSection) => void;
+  onSelectTheme: (theme: AppTheme) => void;
   onClose: () => void;
 }
 
@@ -30,8 +33,10 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
   open,
   activeSection,
   operatorName,
+  currentTheme,
   counts,
   onSelect,
+  onSelectTheme,
   onClose,
 }) => {
   const navItems: {
@@ -77,7 +82,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
     {
       id: 'pengaturan',
       label: 'Pengaturan & Backup',
-      subtitle: 'Operator, ekspor CSV & JSON',
+      subtitle: 'Tema, AI BYOK, CSV & JSON',
       icon: <Settings size={20} />,
     },
   ];
@@ -135,6 +140,31 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
             );
           })}
         </nav>
+
+        {/* Quick Theme Switcher Strip */}
+        <div className="drawer-theme-bar">
+          <div className="drawer-theme-label">
+            <Palette size={14} />
+            <span>Ganti Tema Cepat</span>
+          </div>
+          <div className="drawer-theme-dots">
+            {THEME_OPTIONS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-dot-btn ${currentTheme === t.id ? 'active' : ''}`}
+                onClick={() => onSelectTheme(t.id)}
+                title={t.label}
+                aria-label={`Tema ${t.label}`}
+                style={{
+                  background: `linear-gradient(135deg, ${t.swatches[1]}, ${t.swatches[2]})`,
+                }}
+              >
+                <span>{t.emoji}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="drawer-footer">
           <p>💜 Semua data tersimpan lokal & aman di HP (Anti-Hapus)</p>
