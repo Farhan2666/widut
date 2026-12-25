@@ -1,9 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Camera,
   Image as ImageIcon,
   CheckCircle2,
+  XCircle,
+  Circle,
+  MessageCircle,
+  Info,
   Send,
   Share2,
   Edit3,
@@ -110,6 +114,17 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
   const isCompleted = box.status === 'terkirim';
   const canEditChecklist = !isCompleted && !box.isArchived;
   const byokReady = isByokActive(byok);
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        if (zoomPhoto) setZoomPhoto(null);
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, zoomPhoto]);
 
   const checklistItems = box.items || [];
   const stats = useMemo(() => getChecklistStats(checklistItems), [checklistItems]);
@@ -262,11 +277,19 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-sheet modal-detail">
+        <div className="modal-drag-handle" aria-hidden="true" />
         <div className="modal-header">
           <div className="modal-title-wrap">
-            <Package size={20} color="#7C3AED" />
+            <Package size={20} color="var(--purple-main)" />
             <div>
               <h3>{box.boxCode}</h3>
               <span className={`status-pill status-${box.status}`}>
@@ -314,7 +337,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
               <div className="detail-checklist-wrap">
                 <div className="detail-checklist-head">
                   <div className="detail-checklist-title">
-                    <ListChecks size={16} color="#7C3AED" />
+                    <ListChecks size={16} color="var(--purple-main)" />
                     <span>Ceklis Barang ({stats.total})</span>
                   </div>
                   {canEditChecklist && (
@@ -324,7 +347,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                         className="mini-chip-btn ok"
                         onClick={() => handleMarkAllStatus('available')}
                       >
-                        ✓ Semua
+                        <Check size={12} /> Semua
                       </button>
                       <button
                         type="button"
@@ -335,6 +358,24 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                       </button>
                     </div>
                   )}
+                </div>
+
+                <div
+                  className="chk-progress-track"
+                  aria-label={`Progres ceklis: ${stats.available} dari ${stats.total} barang ada`}
+                >
+                  <div
+                    className="chk-progress-ok"
+                    style={{
+                      width: `${Math.round((stats.available / stats.total) * 100)}%`,
+                    }}
+                  />
+                  <div
+                    className="chk-progress-bad"
+                    style={{
+                      width: `${Math.round((stats.unavailable / stats.total) * 100)}%`,
+                    }}
+                  />
                 </div>
 
                 {/* Live Summary Counters */}
@@ -355,7 +396,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                       )
                     }
                   >
-                    ✅ Ada ({stats.available})
+                    <CheckCircle2 size={12} /> Ada ({stats.available})
                   </button>
                   <button
                     type="button"
@@ -366,7 +407,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                       )
                     }
                   >
-                    ❌ X ({stats.unavailable})
+                    <XCircle size={12} /> X ({stats.unavailable})
                   </button>
                   {stats.pending > 0 && (
                     <button
@@ -378,7 +419,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                         )
                       }
                     >
-                      ⬜ Belum ({stats.pending})
+                      <Circle size={12} /> Belum ({stats.pending})
                     </button>
                   )}
                 </div>
@@ -407,7 +448,7 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                             )}
                             {isUnavail && it.unavailableReason && (
                               <span className="unavail-reason-pill">
-                                ❌ {it.unavailableReason}
+                                <XCircle size={11} /> {it.unavailableReason}
                               </span>
                             )}
                           </div>
@@ -554,7 +595,9 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
 
           {/* Photo Gallery */}
           <div className="detail-section">
-            <h4>📷 Dokumentasi Foto ({box.photos.length})</h4>
+            <h4>
+              <Camera size={16} color="var(--pink-main)" /> Dokumentasi Foto ({box.photos.length})
+            </h4>
             {box.photos.length === 0 ? (
               <p className="muted-text">
                 Belum ada foto dilampirkan (opsional).
@@ -578,7 +621,9 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
 
           {/* WhatsApp & Export Actions */}
           <div className="detail-section">
-            <h4>💬 Kirim Laporan ke WhatsApp</h4>
+            <h4>
+              <MessageCircle size={16} color="#16a34a" /> Kirim Laporan ke WhatsApp
+            </h4>
             <div className="action-row-wrap">
               <button className="btn-wa" onClick={handleSendWa}>
                 <Send size={16} /> Kirim ke WA
@@ -595,7 +640,9 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
           {/* Workflow Actions (when not yet completed) */}
           {!isCompleted && !box.isArchived && (
             <div className="detail-section">
-              <h4>✨ Aksi Alur Barang</h4>
+              <h4>
+                <Sparkles size={16} color="var(--purple-main)" /> Aksi Alur Barang
+              </h4>
               <div className="action-row-wrap">
                 {box.status !== 'keluar_hari_ini' && (
                   <button
@@ -630,7 +677,9 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
               {/* Optional-photo Handover Form */}
               {showHandoverForm && (
                 <div className="subform-card">
-                  <h5>✅ Konfirmasi Serah Terima (Foto Opsional)</h5>
+                  <h5>
+                    <CheckCircle2 size={15} color="var(--success)" /> Konfirmasi Serah Terima (Foto Opsional)
+                  </h5>
                   <label className="field">
                     <span>Nama Penerima / Kurir Bandara</span>
                     <input
@@ -686,7 +735,10 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
                     </div>
                   )}
                   <p className="hint-text">
-                    💡 Tombol selesai selalu aktif — Anda tetap bisa menyelesaikan serah terima meskipun tanpa mengunggah foto.
+                    <Info size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                    <span>
+                      Tombol selesai selalu aktif — Anda tetap bisa menyelesaikan serah terima meskipun tanpa mengunggah foto.
+                    </span>
                   </p>
                   <button
                     className="btn-primary full"
@@ -708,7 +760,9 @@ export const BoxDetailModal: React.FC<BoxDetailModalProps> = ({
               {/* Reject Form */}
               {showRejectForm && (
                 <div className="subform-card danger">
-                  <h5>⚠️ Tandai Tidak Bisa Dikirim</h5>
+                  <h5>
+                    <ShieldAlert size={15} color="var(--danger)" /> Tandai Tidak Bisa Dikirim
+                  </h5>
                   <label className="field">
                     <span>Pilih Alasan</span>
                     <select

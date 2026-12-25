@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Camera,
@@ -13,6 +13,9 @@ import {
   Plus,
   ListChecks,
   Loader2,
+  CheckCircle2,
+  XCircle,
+  Circle,
 } from 'lucide-react';
 import {
   BoxRecord,
@@ -105,6 +108,14 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
   const [formError, setFormError] = useState('');
 
   const byokReady = isByokActive(byok);
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleParseWaOffline = () => {
     if (!waRawText.trim()) return;
@@ -301,11 +312,19 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
   const checklistStats = getChecklistStats(items);
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-sheet">
+        <div className="modal-drag-handle" aria-hidden="true" />
         <div className="modal-header">
           <div className="modal-title-wrap">
-            <Package size={20} color="#7C3AED" />
+            <Package size={20} color="var(--purple-main)" />
             <h3>{initialBox ? 'Edit Data Barang' : 'Catat Barang Baru'}</h3>
           </div>
           <button className="icon-btn-soft" onClick={onClose} aria-label="Tutup">
@@ -313,7 +332,8 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
           </button>
         </div>
 
-        <form className="modal-body" onSubmit={handleSubmit}>
+        <form className="modal-form-wrap" onSubmit={handleSubmit}>
+          <div className="modal-body">
           {/* Quick Paste from WhatsApp (AI + Offline) */}
           <div className="wa-paste-card">
             <button
@@ -458,7 +478,7 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
           <div className="checklist-editor-card">
             <div className="checklist-editor-head">
               <div className="checklist-editor-title">
-                <ListChecks size={16} color="#7C3AED" />
+                <ListChecks size={16} color="var(--purple-main)" />
                 <strong>Daftar Ceklis Barang ({items.length})</strong>
               </div>
               <div className="checklist-editor-tools">
@@ -499,9 +519,15 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
             ) : (
               <>
                 <div className="checklist-stats-bar compact">
-                  <span className="stat-badge ok">✅ {checklistStats.available} Ada</span>
-                  <span className="stat-badge bad">❌ {checklistStats.unavailable} X</span>
-                  <span className="stat-badge wait">⬜ {checklistStats.pending} Belum</span>
+                  <span className="stat-badge ok">
+                    <CheckCircle2 size={12} /> {checklistStats.available} Ada
+                  </span>
+                  <span className="stat-badge bad">
+                    <XCircle size={12} /> {checklistStats.unavailable} X
+                  </span>
+                  <span className="stat-badge wait">
+                    <Circle size={12} /> {checklistStats.pending} Belum
+                  </span>
                 </div>
                 <div className="checklist-form-list">
                   {items.map((it, idx) => (
@@ -642,8 +668,9 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
           {/* Optional Photo Section */}
           <div className="photo-upload-card">
             <div className="photo-upload-head">
-              <div>
-                <strong>📷 Foto Boks / Barang</strong>
+              <div className="photo-upload-title">
+                <Camera size={16} color="var(--pink-main)" />
+                <strong>Foto Boks / Barang</strong>
                 <span className="optional-chip">Opsional</span>
               </div>
               <div className="photo-kind-tabs">
@@ -709,7 +736,9 @@ export const BoxFormModal: React.FC<BoxFormModalProps> = ({
             )}
           </div>
 
-          <div className="modal-footer">
+          </div>
+
+          <div className="modal-sticky-footer">
             <button type="button" className="btn-ghost" onClick={onClose}>
               Batal
             </button>

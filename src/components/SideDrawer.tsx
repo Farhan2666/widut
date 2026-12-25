@@ -9,6 +9,7 @@ import {
   Heart,
   Sparkles,
   Palette,
+  ShieldCheck,
 } from 'lucide-react';
 import { AppTheme, NavSection, THEME_OPTIONS } from '../types/widut';
 import { WidutLogo } from './WidutLogo';
@@ -167,7 +168,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         </div>
 
         <div className="drawer-footer">
-          <p>💜 Semua data tersimpan lokal & aman di HP (Anti-Hapus)</p>
+          <ShieldCheck size={14} color="var(--purple-main)" />
+          <p>Semua data tersimpan lokal & aman di HP (Anti-Hapus)</p>
         </div>
       </aside>
     </>

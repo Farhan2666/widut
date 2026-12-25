@@ -19,6 +19,11 @@ import {
   Trash2,
   Check,
   Palette,
+  Calendar,
+  CheckCircle2,
+  XCircle,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -607,13 +612,24 @@ export const App: React.FC = () => {
 
             {/* Search Bar */}
             <div className="search-wrap">
-              <Search size={17} color="#7C3AED" />
+              <Search size={18} color="var(--purple-main)" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari kode boks, pengirim, barang, atau flight..."
+                aria-label="Cari data barang"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Bersihkan pencarian"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
 
             {/* Box Cards List */}
@@ -642,10 +658,18 @@ export const App: React.FC = () => {
               <div className="box-list">
                 {filteredBoxes.map((b) => {
                   const chkStats = getChecklistStats(b.items);
+                  const okPct =
+                    chkStats.total > 0
+                      ? Math.round((chkStats.available / chkStats.total) * 100)
+                      : 0;
+                  const badPct =
+                    chkStats.total > 0
+                      ? Math.round((chkStats.unavailable / chkStats.total) * 100)
+                      : 0;
                   return (
                     <article
                       key={b.id}
-                      className="box-card"
+                      className={`box-card card-status-${b.status}`}
                       onClick={() => setSelectedBoxId(b.id)}
                     >
                       <div className="box-card-top">
@@ -670,22 +694,55 @@ export const App: React.FC = () => {
                           <h3>{b.senderName}</h3>
                           <p className="box-items-preview">{b.itemsDescription}</p>
                           <div className="box-meta-row">
-                            <span>📦 {b.koliCount} koli</span>
+                            <span className="meta-pill">
+                              <Package size={12} /> {b.koliCount} koli
+                            </span>
                             {chkStats.total > 0 && (
-                              <span className="box-chk-chip">
-                                ✅ {chkStats.available}/{chkStats.total}
-                                {chkStats.unavailable > 0 ? ` • ❌ ${chkStats.unavailable}` : ''}
+                              <span
+                                className={`box-chk-chip ${chkStats.unavailable > 0 ? 'has-issues' : ''}`}
+                              >
+                                <CheckCircle2 size={12} />
+                                {chkStats.available}/{chkStats.total}
+                                {chkStats.unavailable > 0 && (
+                                  <>
+                                    {' · '}
+                                    <XCircle size={12} />
+                                    {chkStats.unavailable}
+                                  </>
+                                )}
                               </span>
                             )}
-                            {b.destinationFlight && <span>✈️ {b.destinationFlight}</span>}
-                            <span>📅 {formatDateShort(b.scheduledOutDate)}</span>
+                            {b.destinationFlight && (
+                              <span className="meta-pill">
+                                <PlaneTakeoff size={12} /> {b.destinationFlight}
+                              </span>
+                            )}
+                            <span className="meta-pill">
+                              <Calendar size={12} /> {formatDateShort(b.scheduledOutDate)}
+                            </span>
                           </div>
                         </div>
                       </div>
 
+                      {chkStats.total > 0 && (
+                        <div
+                          className="chk-progress-track"
+                          aria-label={`Progres ceklis: ${chkStats.available} dari ${chkStats.total} barang ada`}
+                        >
+                          <div
+                            className="chk-progress-ok"
+                            style={{ width: `${okPct}%` }}
+                          />
+                          <div
+                            className="chk-progress-bad"
+                            style={{ width: `${badPct}%` }}
+                          />
+                        </div>
+                      )}
+
                       {b.status === 'tidak_bisa_dikirim' && b.rejectReason && (
                         <div className="box-reject-strip">
-                          <ShieldAlert size={13} /> {b.rejectReason}
+                          <ShieldAlert size={14} /> {b.rejectReason}
                         </div>
                       )}
 
@@ -696,7 +753,9 @@ export const App: React.FC = () => {
                             ? `${b.photos.length} foto`
                             : 'Tanpa foto'}
                         </span>
-                        <span className="tap-hint">Ketuk untuk ceklis & kirim WA →</span>
+                        <span className="tap-hint">
+                          Ceklis & kirim WA <ChevronRight size={14} />
+                        </span>
                       </div>
                     </article>
                   );
@@ -751,7 +810,7 @@ export const App: React.FC = () => {
 
             <div className="settings-card">
               <div className="settings-card-head">
-                <UserCheck size={20} color="#7C3AED" />
+                <UserCheck size={20} color="var(--purple-main)" />
                 <h3>Profil Operator & WhatsApp</h3>
               </div>
               <label className="field">
@@ -791,7 +850,7 @@ export const App: React.FC = () => {
             <div className="settings-card">
               <div className="settings-card-head between">
                 <div className="settings-card-head-left">
-                  <Bot size={20} color="#7C3AED" />
+                  <Bot size={20} color="var(--purple-main)" />
                   <h3>AI (BYOK) — Input Otomatis</h3>
                 </div>
                 <span
@@ -891,7 +950,7 @@ export const App: React.FC = () => {
 
             <div className="settings-card">
               <div className="settings-card-head">
-                <FileSpreadsheet size={20} color="#EC4899" />
+                <FileSpreadsheet size={20} color="var(--pink-main)" />
                 <h3>Ekspor & Cadangan Data Lokal</h3>
               </div>
               <p className="muted-text">
@@ -935,14 +994,18 @@ export const App: React.FC = () => {
           className={activeSection === 'masuk' ? 'active' : ''}
           onClick={() => setActiveSection('masuk')}
         >
-          <Package size={20} />
+          <span className="nav-icon-pill">
+            <Package size={20} />
+          </span>
           <span>Masuk</span>
         </button>
         <button
           className={activeSection === 'keluar' ? 'active' : ''}
           onClick={() => setActiveSection('keluar')}
         >
-          <PlaneTakeoff size={20} />
+          <span className="nav-icon-pill">
+            <PlaneTakeoff size={20} />
+          </span>
           <span>Keluar</span>
         </button>
         <button
@@ -959,14 +1022,18 @@ export const App: React.FC = () => {
           className={activeSection === 'ditolak' ? 'active' : ''}
           onClick={() => setActiveSection('ditolak')}
         >
-          <ShieldAlert size={20} />
+          <span className="nav-icon-pill">
+            <ShieldAlert size={20} />
+          </span>
           <span>Ditolak</span>
         </button>
         <button
           className={activeSection === 'arsip' ? 'active' : ''}
           onClick={() => setActiveSection('arsip')}
         >
-          <Archive size={20} />
+          <span className="nav-icon-pill">
+            <Archive size={20} />
+          </span>
           <span>Arsip</span>
         </button>
       </nav>
